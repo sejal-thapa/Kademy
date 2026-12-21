@@ -41,9 +41,9 @@ This log records each major technical choice, the alternatives considered, and w
 
 ---
 
-## Authentication Strategy (Planned for Phase 1): Session for UI + JWT for API
+## Authentication Strategy: Session for UI + JWT for API
 
-- **Choice:** Django Session authentication (`HttpOnly`, `SameSite=Lax`, CSRF-protected) for server-rendered HTMX pages, and `djangorestframework-simplejwt` (short-lived access token + rotating, blacklisted refresh tokens) for `/api/v1/`.
+- **Choice:** Django Session authentication (`HttpOnly`, `SameSite=Lax`, CSRF-protected) for server-rendered pages (`/accounts/...`), and `djangorestframework-simplejwt` with `token_blacklist` (`15 min` access token, `7 day` refresh token, `ROTATE_REFRESH_TOKENS=True`, `BLACKLIST_AFTER_ROTATION=True`) for `/api/v1/`. Both surfaces call shared domain functions in `apps/accounts/services.py`.
 - **Alternatives considered:**
   - JWT stored in `localStorage` for the web UI: Exposes tokens to XSS.
   - Session-only everywhere: Doesn't support stateless bearer-token API clients.
@@ -51,7 +51,37 @@ This log records each major technical choice, the alternatives considered, and w
 
 ---
 
-## Transactional Email Provider (Planned for Phase 1): Brevo SMTP (Leading Candidate)
+## Token Expiries, Single-Use Enforcement, and Immediate Revocation
+
+- **Email verification token:** `django.core.signing.TimestampSigner` (`salt="kademy.email-verify"`), **24 hours** (`86400` seconds via `EMAIL_VERIFICATION_MAX_AGE_SECONDS`). Single-use: rejected if `user.is_email_verified` is already `True` or `user.email` changed.
+- **Password reset token:** `django.core.signing.TimestampSigner` (`salt="kademy.password-reset"`), **1 hour** (`3600` seconds via `PASSWORD_RESET_MAX_AGE_SECONDS`). Embeds a 16-char SHA-256 prefix of the stored password hash so changing the password makes the token single-use without an extra table.
+- **JWT lifetimes & immediate revocation:** `15 minutes` access token, `7 days` refresh token with rotation + blacklisting. Because access tokens are stateless until expiry, `User.token_version` is stamped on issued tokens and checked by `VersionedJWTAuthentication` and `VersionedTokenRefreshSerializer`. Password reset increments `token_version` and blacklists all `OutstandingToken` records for that user.
+- **Password reset verifies inbox:** Confirming a password reset from the student's `@kiit.ac.in` inbox also sets `is_email_verified=True`, because clicking the email-delivered signed token proves inbox ownership.
+- **Account deletion cleanup:** `delete_user_account()` runs `OutstandingToken.objects.filter(user=user).delete()` inside `transaction.atomic()` before `user.delete()`, because `simplejwt` defaults `OutstandingToken.user` to `on_delete=SET_NULL`.
+
+---
+
+## No Account Enumeration Policy
+
+- **Signup (`POST /api/v1/auth/signup/`):** Always returns `202 Accepted` with the same neutral message. Existing unverified accounts get a fresh verification email without overwriting their pending password; existing verified accounts get a quiet email notice without leaking registration status in the HTTP response.
+- **Resend & password reset requests:** Always return `202 Accepted` with neutral messages regardless of whether the address exists.
+- **Login:** Unknown email and wrong password return the exact same `401 Unauthorized` (`invalid_credentials`) response. The `403 Forbidden` (`email_not_verified`) message is returned only when the submitted password actually matches an unverified account.
+
+---
+
+## Auth Throttling Limits
+
+- **Choice:** Cache-backed per-IP and per-account-identifier limits (`apps/accounts/throttles.py`) shared by both API endpoints and HTML forms. Cache keys store a 32-char SHA-256 prefix of the IP or normalized email so raw email addresses never appear in cache keys or logs.
+- **Limits:**
+  - `login`: `5` attempts / `60s` per IP, `5` attempts / `900s` (15 min) per email identifier
+  - `signup`: `5` attempts / `3600s` (1 hour) per IP
+  - `resend_verification`: `3` attempts / `900s` per IP and `3` attempts / `900s` per email identifier
+  - `password_reset`: `3` attempts / `900s` per IP and `3` attempts / `900s` per email identifier
+- **Trusted IP note:** `TRUST_X_FORWARDED_FOR` defaults to `False` (`REMOTE_ADDR` only) so callers cannot spoof `X-Forwarded-For` unless behind a trusted reverse proxy.
+
+---
+
+## Transactional Email Provider: Brevo SMTP (Leading Candidate)
 
 - **Choice:** Use Django's `console.EmailBackend` in development and standard `smtp.EmailBackend` configured solely via environment variables in production, with **Brevo** as the leading free-tier candidate.
 - **Options compared (verified against current official pricing/help documentation):**
