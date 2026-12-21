@@ -1,0 +1,9 @@
+Hello {{ display_name }},
+
+Someone used this email address to try signing up for Kademy. Your existing account has not been changed.
+
+Sign in here:
+{{ login_url }}
+
+If you forgot your password, reset it here:
+{{ reset_url }}

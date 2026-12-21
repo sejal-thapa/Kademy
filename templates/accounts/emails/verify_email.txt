@@ -1,0 +1,7 @@
+Hello {{ display_name }},
+
+Use the link below to verify your Kademy account. It expires in {{ expiry_hours }} hours.
+
+{{ verify_url }}
+
+If you did not create a Kademy account, you can ignore this email.
