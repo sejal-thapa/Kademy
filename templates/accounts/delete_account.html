@@ -1,0 +1,16 @@
+{% extends "accounts/base.html" %}
+{% block title %}Delete account - Kademy{% endblock %}
+{% block content %}
+<h1>Delete your account</h1>
+{% if deleted %}
+<p>Your account and associated data have been permanently deleted.</p>
+<p><a href="{% url 'accounts-signup' %}">Create a new account</a></p>
+{% else %}
+<p>This permanently deletes your Kademy account and all associated data. Enter your password to confirm.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Delete my account</button>
+</form>
+{% endif %}
+{% endblock %}

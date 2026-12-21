@@ -1,0 +1,11 @@
+{% extends "accounts/base.html" %}
+{% block title %}Email verification - Kademy{% endblock %}
+{% block content %}
+<h1>Email verification</h1>
+<p>{{ message }}</p>
+{% if verified %}
+<p><a href="{% url 'accounts-login' %}">Continue to log in</a></p>
+{% else %}
+<p><a href="{% url 'accounts-resend-verification' %}">Request a new verification link</a></p>
+{% endif %}
+{% endblock %}

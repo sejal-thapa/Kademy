@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kademy{% endblock %}</title>
+</head>
+<body>
+  <header>
+    <p><strong>Kademy</strong></p>
+    <nav>
+      <a href="{% url 'accounts-signup' %}">Sign up</a> |
+      <a href="{% url 'accounts-login' %}">Log in</a> |
+      <a href="{% url 'accounts-forgot-password' %}">Reset password</a> |
+      <a href="{% url 'accounts-me' %}">Account</a>
+    </nav>
+    <hr>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
