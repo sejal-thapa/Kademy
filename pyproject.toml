@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["kademy*", "apps*"]
+
+[project]
+name = "kademy"
+version = "0.1.0"
+description = "Kademy — study assistant for KIIT students grounded in verified notes and past papers."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.15,<4.0",
+    "drf-spectacular>=0.28,<1.0",
+    "django-environ>=0.12,<1.0",
+    "django-cors-headers>=4.6,<5.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "pgvector>=0.3,<1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<9.0",
+    "pytest-django>=4.9,<5.0",
+    "pytest-cov>=6.0,<7.0",
+    "ruff>=0.8,<1.0",
+    "mypy>=1.13,<2.0",
+    "django-stubs[compatible-mypy]>=5.1,<6.0",
+    "djangorestframework-stubs>=3.15,<4.0",
+    "pre-commit>=4.0,<5.0",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "DJ"]
+ignore = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["kademy", "apps"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict = true
+warn_unused_ignores = true
+ignore_missing_imports = false
+
+[[tool.mypy.overrides]]
+module = "*.migrations.*"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = ["environ", "environ.*", "pgvector", "pgvector.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "kademy.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "kademy.settings.test"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+addopts = "--strict-markers --cov=kademy --cov=apps --cov-report=term-missing"
+
+[tool.coverage.run]
+omit = ["*/migrations/*", "kademy/asgi.py", "kademy/wsgi.py"]
