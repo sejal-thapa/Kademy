@@ -27,6 +27,11 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
         raw_codes = exc.get_codes()
         if isinstance(raw_codes, str):
             code = raw_codes
+        elif isinstance(raw_codes, list):
+            if len(raw_codes) == 1 and isinstance(raw_codes[0], str) and raw_codes[0] != "invalid":
+                code = raw_codes[0]
+            else:
+                code = "validation_error"
         elif isinstance(raw_codes, dict):
             code = "validation_error"
 
